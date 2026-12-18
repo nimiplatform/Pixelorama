@@ -1,0 +1,78 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: dark;
+  --px-bg-deep: #181a20;
+  --px-bg-well: #1e2028;
+  --px-bg-panel: #252832;
+  --px-bg-elevated: #2d313d;
+  --px-bg-hover: #363b4a;
+  --px-border: #3a3f4f;
+  --px-border-subtle: #2e3240;
+  --px-accent: #7c8dbf;
+  --px-accent-bright: #98ace8;
+  --px-text: #e6e9f2;
+  --px-text-muted: #98a0b5;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  background-color: var(--px-bg-deep);
+  color: var(--px-text);
+  font-family:
+    'Inter',
+    -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+}
+
+.pixelated {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+.px-checkerboard {
+  background-color: #2b2e38;
+  background-image:
+    linear-gradient(45deg, #3a3e4d 25%, transparent 25%),
+    linear-gradient(-45deg, #3a3e4d 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #3a3e4d 75%),
+    linear-gradient(-45deg, transparent 75%, #3a3e4d 75%);
+  background-size: 16px 16px;
+  background-position:
+    0 0,
+    0 8px,
+    8px -8px,
+    -8px 0;
+}
+
+/* Compact studio scrollbars */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: #1b1d24;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #3d4354;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #555d74;
+}

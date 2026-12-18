@@ -1,0 +1,78 @@
+schema_version: 2
+manifest_role: submitted-input
+profile: standalone
+app_id: io.github.nimiplatform.pixelorama
+public_slug: pixelorama
+carriers:
+  - managed-web
+  - web
+routing_mode: spa
+surface_tone: auto
+access_mode: guest-preview
+locales:
+  en:
+    display_name: Pixelorama
+    summary: Local-first pixel art and sprite animation studio with multi-layer canvas, symmetry drawing, cel timeline with onion skinning, classic palettes, PNG and horizontal spritesheet export, and an on-demand Nimi AI Sprite & Palette Designer.
+  zh:
+    display_name: Pixelorama 像素画工作室
+    summary: 本地优先的开源像素画与精灵动画工作室，支持多图层像素画布、对称绘制、洋葱皮帧时间轴、经典调色板、PNG 与水平精灵表导出，以及按需 Nimi AI 精灵与调色板设计师。
+app_access:
+  - runtime.consume
+  - integration.provide
+ai_slots:
+  - slot_id: pixel_artist
+    capability_contract: text.generate
+    label: AI Sprite & Palette Designer
+    description: Generates 16x16 pixel art sprites as structured JSON color maps and cohesive 8-12 color hue-shifted pixel-art shading palettes on demand.
+    required: true
+remote_access:
+  mode: direct
+storage_policy:
+  kind: nimi-mediated-default
+build:
+  output_dir: dist/renderer
+  build_command: pnpm run build
+  test_command: pnpm run test:app
+  targets:
+    desktop-universal:
+      payload_path: dist/renderer
+      runtime_entry: payload/index.html
+      build_command: pnpm run build
+    web:
+      payload_path: dist-web
+      runtime_entry: payload/index.html
+      build_command: pnpm run build:web
+local_development:
+  electron:
+    renderer_origin: http://127.0.0.1:4476
+  web:
+    command: pnpm run dev:web
+    local_port: 4476
+safety_profile:
+  intended_audience: general
+  content_descriptors: []
+  ai:
+    direct_interaction: true
+    interaction_notice: present
+    risk_features: []
+    subject_notice: not-applicable
+    outputs:
+      - modality: text
+        exposure: exportable
+        publication_control: not-applicable
+        in_product_notice: present
+        export_visible_marking: absent
+        machine_readable_marking: absent
+  data_practices:
+    publisher_direct_external_network: false
+    telemetry: []
+    third_party_account: none
+    user_content_sharing: none
+    commercial_features: []
+    sensitive_data_categories: []
+  high_impact_decision_uses: []
+metadata:
+  icon: assets/icon.png
+  author: Orama Interactive and Pixelorama contributors; Nimi adaptation contributors
+  homepage_url: https://github.com/nimiplatform/Pixelorama
+  support_url: https://github.com/nimiplatform/Pixelorama/issues
