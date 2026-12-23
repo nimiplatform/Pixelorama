@@ -106,11 +106,43 @@ function base64ToBytes(base64: string): Uint8Array {
   return out;
 }
 
-function resolvePublicAssetUrl(relativePath: string): string {
-  const rawBase = import.meta.env.BASE_URL || './';
-  const base = rawBase.startsWith('/_releases/') ? '/' : rawBase;
-  const normalizedBase = base.endsWith('/') ? base : `${base}/`;
-  return new URL(`${normalizedBase}${relativePath.replace(/^\/+/, '')}`, window.location.href).href;
+const HOSTED_WEB_RELEASE_PREFIX = '';
+
+export interface PixeloramaAssetUrlOptions {
+  readonly baseHref?: string;
+  readonly baseUrl?: string;
+  readonly releasePrefix?: string;
+}
+
+export function resolvePublicAssetUrl(
+  relativePath: string,
+  options: Pick<PixeloramaAssetUrlOptions, 'baseHref' | 'baseUrl'> = {},
+): string {
+  const baseHref = options.baseHref ?? window.location.href;
+  const rawBase = options.baseUrl ?? import.meta.env.BASE_URL ?? './';
+  const normalizedBase = rawBase.endsWith('/') ? rawBase : `${rawBase}/`;
+  const cleanPath = relativePath.replace(/^\/+|^\.\//gu, '');
+  return new URL(`${normalizedBase}${cleanPath}`, baseHref).href;
+}
+
+export function resolveGodotAssetUrl(
+  relativePath: string,
+  options: PixeloramaAssetUrlOptions = {},
+): string {
+  const baseHref = options.baseHref ?? window.location.href;
+  const releasePrefix = (options.releasePrefix ?? HOSTED_WEB_RELEASE_PREFIX)
+    .replace(/\\/g, '/')
+    .replace(/^\/+|\/+$/gu, '');
+  const cleanPath = relativePath.replace(/^\/+|^\.\//gu, '');
+  const godotRelPath = cleanPath.startsWith('godot/') ? cleanPath : `godot/${cleanPath}`;
+
+  if (releasePrefix.length > 0) {
+    return new URL(`/${releasePrefix}/${godotRelPath}`, baseHref).href;
+  }
+
+  const rawBase = options.baseUrl ?? import.meta.env.BASE_URL ?? './';
+  const normalizedBase = rawBase.endsWith('/') ? rawBase : `${rawBase}/`;
+  return new URL(`${normalizedBase}${godotRelPath}`, baseHref).href;
 }
 
 function loadScriptOnce(src: string): Promise<void> {
@@ -170,117 +202,136 @@ function invokeJson<T>(raw: RawGodotNimiBridge, method: string, payload?: unknow
   return JSON.parse(resultJson) as T;
 }
 
-export async function bootPixeloramaGodot(
+let bootPromise: Promise<PixeloramaEngineBridge> | null = null;
+
+export function resetPixeloramaBootStateForTests(): void {
+  bootPromise = null;
+}
+
+export function bootPixeloramaGodot(
   canvasId: string,
   onProgress?: (current: number, total: number) => void,
 ): Promise<PixeloramaEngineBridge> {
-  const canvas = document.getElementById(canvasId);
-  if (!(canvas instanceof HTMLCanvasElement)) {
-    throw new Error(`Canvas element #${canvasId} was not found.`);
+  if (bootPromise) {
+    return bootPromise;
   }
 
-  const metaUrl = resolvePublicAssetUrl('godot/pixelorama.meta.json');
-  const metaResponse = await fetch(metaUrl);
-  if (!metaResponse.ok) {
-    throw new Error(`Could not load Pixelorama Godot manifest (${metaResponse.status}).`);
-  }
-  const meta = (await metaResponse.json()) as GodotExportMeta;
+  bootPromise = (async () => {
+    const canvas = document.getElementById(canvasId);
+    if (!(canvas instanceof HTMLCanvasElement)) {
+      throw new Error(`Canvas element #${canvasId} was not found.`);
+    }
 
-  await loadScriptOnce(resolvePublicAssetUrl(`godot/${meta.executable}.js`));
-  if (typeof window.Engine !== 'function') {
-    throw new Error('Godot Web Engine constructor did not initialize.');
-  }
+    const metaUrl = resolveGodotAssetUrl('pixelorama.meta.json');
+    const metaResponse = await fetch(metaUrl);
+    if (!metaResponse.ok) {
+      throw new Error(`Could not load Pixelorama Godot manifest (${metaResponse.status}).`);
+    }
+    const meta = (await metaResponse.json()) as GodotExportMeta;
 
-  const missing = window.Engine.getMissingFeatures({ threads: Boolean(meta.threadsEnabled) });
-  if (missing.length > 0) {
-    throw new Error(`Browser missing required Godot Web features: ${missing.join(', ')}`);
-  }
+    await loadScriptOnce(resolveGodotAssetUrl(`${meta.executable}.js`));
+    if (typeof window.Engine !== 'function') {
+      throw new Error('Godot Web Engine constructor did not initialize.');
+    }
 
-  const executableBase = resolvePublicAssetUrl(`godot/${meta.executable}`);
-  const fileSizes: Record<string, number> = {};
-  for (const [fileName, byteSize] of Object.entries(meta.fileSizes)) {
-    fileSizes[resolvePublicAssetUrl(`godot/${fileName}`)] = byteSize;
-  }
+    const missing = window.Engine.getMissingFeatures({ threads: Boolean(meta.threadsEnabled) });
+    if (missing.length > 0) {
+      throw new Error(`Browser missing required Godot Web features: ${missing.join(', ')}`);
+    }
 
-  const engine = new window.Engine({
-    args: [],
-    canvasResizePolicy: 2,
-    executable: executableBase,
-    experimentalVK: true,
-    fileSizes,
-    focusCanvas: true,
-    gdextensionLibs: [],
-    ensureCrossOriginIsolationHeaders: false,
+    const executableBase = resolveGodotAssetUrl(meta.executable);
+    const mainPack = `${executableBase}.pck`;
+    const fileSizes: Record<string, number> = {};
+    for (const [fileName, byteSize] of Object.entries(meta.fileSizes)) {
+      fileSizes[resolveGodotAssetUrl(fileName)] = byteSize;
+    }
+
+    const engine = new window.Engine({
+      args: [],
+      canvasResizePolicy: 2,
+      executable: executableBase,
+      mainPack,
+      experimentalVK: true,
+      fileSizes,
+      focusCanvas: true,
+      gdextensionLibs: [],
+      ensureCrossOriginIsolationHeaders: false,
+    });
+
+    await engine.startGame({
+      canvas,
+      onProgress,
+    });
+
+    const rawBridge = await waitForGodotNimiBridge();
+
+    const bridge: PixeloramaEngineBridge = {
+      godotVersion: meta.godotVersion,
+      getProjectSummary() {
+        return invokeJson<PixeloramaProjectSummary>(rawBridge, 'getProjectSummary');
+      },
+      openPxoBytes(fileName, bytes) {
+        return invokeJson<PixeloramaProjectSummary>(rawBridge, 'openPxoBase64', {
+          fileName,
+          base64: bytesToBase64(bytes),
+        });
+      },
+      exportPxoBytes() {
+        const exported = invokeJson<{ fileName: string; byteLength: number; base64: string }>(
+          rawBridge,
+          'exportPxoBase64',
+        );
+        const bytes = base64ToBytes(exported.base64);
+        return {
+          fileName: exported.fileName,
+          byteLength: bytes.byteLength,
+          bytes,
+        };
+      },
+      addPixelLayer(name) {
+        return invokeJson<PixeloramaProjectSummary>(rawBridge, 'addPixelLayer', { name });
+      },
+      addTimelineFrame() {
+        return invokeJson<PixeloramaProjectSummary>(rawBridge, 'addTimelineFrame');
+      },
+      setProjectFps(fps) {
+        return invokeJson<PixeloramaProjectSummary>(rawBridge, 'setProjectFps', { fps });
+      },
+      setPixelRgba(frame, layer, x, y, r, g, b, a) {
+        invokeJson(rawBridge, 'setPixelRgba', { frame, layer, x, y, r, g, b, a });
+      },
+      getPixelRgba(frame, layer, x, y) {
+        return invokeJson<readonly [number, number, number, number]>(rawBridge, 'getPixelRgba', {
+          frame,
+          layer,
+          x,
+          y,
+        });
+      },
+      importSpriteLayer(layerName, width, height, pixels) {
+        return invokeJson<PixeloramaProjectSummary>(rawBridge, 'importSpriteLayer', {
+          layerName,
+          width,
+          height,
+          pixels,
+        });
+      },
+      importPalette(name, colors) {
+        return invokeJson<{ name: string; colorCount: number }>(rawBridge, 'importPalette', {
+          name,
+          colors,
+        });
+      },
+    };
+
+    window.__NIMI_PIXELORAMA__ = bridge;
+    return bridge;
+  })().catch((error) => {
+    bootPromise = null;
+    throw error;
   });
 
-  await engine.startGame({
-    canvas,
-    onProgress,
-  });
-
-  const rawBridge = await waitForGodotNimiBridge();
-
-  const bridge: PixeloramaEngineBridge = {
-    godotVersion: meta.godotVersion,
-    getProjectSummary() {
-      return invokeJson<PixeloramaProjectSummary>(rawBridge, 'getProjectSummary');
-    },
-    openPxoBytes(fileName, bytes) {
-      return invokeJson<PixeloramaProjectSummary>(rawBridge, 'openPxoBase64', {
-        fileName,
-        base64: bytesToBase64(bytes),
-      });
-    },
-    exportPxoBytes() {
-      const exported = invokeJson<{ fileName: string; byteLength: number; base64: string }>(
-        rawBridge,
-        'exportPxoBase64',
-      );
-      const bytes = base64ToBytes(exported.base64);
-      return {
-        fileName: exported.fileName,
-        byteLength: bytes.byteLength,
-        bytes,
-      };
-    },
-    addPixelLayer(name) {
-      return invokeJson<PixeloramaProjectSummary>(rawBridge, 'addPixelLayer', { name });
-    },
-    addTimelineFrame() {
-      return invokeJson<PixeloramaProjectSummary>(rawBridge, 'addTimelineFrame');
-    },
-    setProjectFps(fps) {
-      return invokeJson<PixeloramaProjectSummary>(rawBridge, 'setProjectFps', { fps });
-    },
-    setPixelRgba(frame, layer, x, y, r, g, b, a) {
-      invokeJson(rawBridge, 'setPixelRgba', { frame, layer, x, y, r, g, b, a });
-    },
-    getPixelRgba(frame, layer, x, y) {
-      return invokeJson<readonly [number, number, number, number]>(rawBridge, 'getPixelRgba', {
-        frame,
-        layer,
-        x,
-        y,
-      });
-    },
-    importSpriteLayer(layerName, width, height, pixels) {
-      return invokeJson<PixeloramaProjectSummary>(rawBridge, 'importSpriteLayer', {
-        layerName,
-        width,
-        height,
-        pixels,
-      });
-    },
-    importPalette(name, colors) {
-      return invokeJson<{ name: string; colorCount: number }>(rawBridge, 'importPalette', {
-        name,
-        colors,
-      });
-    },
-  };
-
-  window.__NIMI_PIXELORAMA__ = bridge;
-  return bridge;
+  return bootPromise;
 }
 
 export async function fetchExamplePxoBytes(fileName: string): Promise<Uint8Array> {

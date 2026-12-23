@@ -4,6 +4,7 @@ import { nimiAppVitePlugin } from '@nimiplatform/app-tools/vite';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
+import { nimiPixeloramaHostedWebAssetsPlugin } from './scripts/hosted-web-assets';
 
 const repoRoot = path.dirname(fileURLToPath(import.meta.url));
 
@@ -18,6 +19,7 @@ export default defineConfig(({ mode }) => {
     base: isWebCarrier ? '/' : './',
     cacheDir: path.resolve(repoRoot, '.vite'),
     plugins: [
+      nimiPixeloramaHostedWebAssetsPlugin(repoRoot),
       nimiAppVitePlugin({
         root: repoRoot,
         ...(isWebCarrier ? { env: { NIMI_APP_CARRIER: 'web' } } : {}),

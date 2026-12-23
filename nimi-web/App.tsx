@@ -17,9 +17,13 @@ interface AppProps {
   ) => Promise<PixeloramaEngineBridge>;
 }
 
-export default function App({
-  bootEngine = (onProgress) => bootPixeloramaGodot('canvas', onProgress),
-}: AppProps) {
+function defaultBootPixelorama(
+  onProgress?: (current: number, total: number) => void,
+): Promise<PixeloramaEngineBridge> {
+  return bootPixeloramaGodot('canvas', onProgress);
+}
+
+export default function App({ bootEngine = defaultBootPixelorama }: AppProps) {
   const [bridge, setBridge] = useState<PixeloramaEngineBridge | null>(null);
   const [summary, setSummary] = useState<PixeloramaProjectSummary | null>(null);
   const [bootError, setBootError] = useState<string | null>(null);
