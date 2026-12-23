@@ -1,11 +1,40 @@
+# Godot-specific ignores
+.import/
+.godot/
+override.cfg
+
+# Imported translations (automatically generated from CSV files)
+*.translation
+
+# Mono-specific ignores
+.mono/
+data_*/
+mono_crash.*.json
+
+# System/tool-specific ignores
+.directory
+*~
+
+# Visual Studio Code ignores
+.vscode/
+
+# macOS ignores
+.DS_Store
+
+# Android ignores
+android/
+
+addons/godotsteam
+
+# Nimi build, local toolchain & test artifacts
 node_modules/
-.vite/
 dist/
 dist-web/
-*.nimiapp
+.vite/
 .nimi/local/
+public/godot/
+public/examples/
 coverage/
-.DS_Store
-*.log
-.env
-.env.local
+nimi-web-*.zip
+*.tar.gz
+public/

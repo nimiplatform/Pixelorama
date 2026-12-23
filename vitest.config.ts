@@ -3,20 +3,15 @@ import { fileURLToPath } from 'node:url';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vitest/config';
 
-const rootDir = path.dirname(fileURLToPath(import.meta.url));
+const repoRoot = path.dirname(fileURLToPath(import.meta.url));
 
 export default defineConfig({
-  root: rootDir,
+  root: repoRoot,
   plugins: [react()],
-  resolve: {
-    alias: {
-      '@': path.resolve(rootDir, 'src'),
-    },
-  },
   test: {
     environment: 'jsdom',
     globals: true,
-    setupFiles: [path.resolve(rootDir, 'src/test/setup.ts')],
-    include: ['src/**/*.test.{ts,tsx}'],
+    setupFiles: ['./nimi-web/test/setup.ts'],
+    include: ['nimi-web/**/*.test.{ts,tsx}'],
   },
 });

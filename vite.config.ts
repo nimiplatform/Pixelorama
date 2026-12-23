@@ -8,8 +8,9 @@ import { defineConfig } from 'vite';
 const repoRoot = path.dirname(fileURLToPath(import.meta.url));
 
 export default defineConfig(({ mode }) => {
+  const isWebRelease = mode === 'web-release';
   const isWebCarrier =
-    mode === 'web' || mode === 'web-release' || process.env.NIMI_APP_CARRIER === 'web';
+    mode === 'web' || isWebRelease || process.env.NIMI_APP_CARRIER === 'web';
   const outDir = path.resolve(repoRoot, isWebCarrier ? 'dist-web' : 'dist/renderer');
 
   return {
@@ -26,7 +27,7 @@ export default defineConfig(({ mode }) => {
     ],
     resolve: {
       alias: {
-        '@': path.resolve(repoRoot, 'src'),
+        '@': path.resolve(repoRoot, 'nimi-web'),
       },
     },
     build: {
@@ -34,6 +35,7 @@ export default defineConfig(({ mode }) => {
       emptyOutDir: true,
       sourcemap: false,
       minify: true,
+      chunkSizeWarningLimit: 1200,
     },
     server: {
       host: '127.0.0.1',
@@ -41,11 +43,11 @@ export default defineConfig(({ mode }) => {
       strictPort: true,
       watch: {
         ignored: [
+          '**/.godot/**',
           '**/.nimi/local/**',
+          '**/public/godot/**',
           '**/dist/**',
           '**/dist-web/**',
-          '**/dist-electron/**',
-          '**/dist-electron-package/**',
         ],
       },
     },

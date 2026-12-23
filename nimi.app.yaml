@@ -12,19 +12,18 @@ access_mode: guest-preview
 locales:
   en:
     display_name: Pixelorama
-    summary: Local-first pixel art and sprite animation studio with multi-layer canvas, symmetry drawing, cel timeline with onion skinning, classic palettes, PNG and horizontal spritesheet export, and an on-demand Nimi AI Sprite & Palette Designer.
+    summary: Full upstream Godot 4.8 pixel art and sprite animation studio running locally via single-threaded WebAssembly with lossless .pxo project round-trip, multi-layer canvas, cel timeline, tilemaps, custom brushes, palettes, and an on-demand Nimi AI Sprite & Palette Designer.
   zh:
     display_name: Pixelorama 像素画工作室
-    summary: 本地优先的开源像素画与精灵动画工作室，支持多图层像素画布、对称绘制、洋葱皮帧时间轴、经典调色板、PNG 与水平精灵表导出，以及按需 Nimi AI 精灵与调色板设计师。
+    summary: 基于上游 Godot 4.8 单线程 WebAssembly 引擎的本地优先开源像素画与精灵动画工作室，完整支持无损 .pxo 工程文件读写往返、多图层像素画布、帧动画时间轴、瓦片地图、自定义笔刷与调色板，以及按需 Nimi AI 精灵与调色板设计师。
 app_access:
   - runtime.consume
-  - integration.provide
 ai_slots:
   - slot_id: pixel_artist
     capability_contract: text.generate
     label: AI Sprite & Palette Designer
-    description: Generates 16x16 pixel art sprites as structured JSON color maps and cohesive 8-12 color hue-shifted pixel-art shading palettes on demand.
-    required: true
+    description: Generates 16x16 pixel art sprites and cohesive hue-shifted pixel-art color palettes on demand, importing them directly into the active Pixelorama project as real layers and palettes.
+    required: false
 remote_access:
   mode: direct
 storage_policy:
