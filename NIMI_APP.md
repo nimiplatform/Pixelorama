@@ -25,4 +25,4 @@ Create pixel art sprites, multi-layer game assets, tilemaps, and frame-by-frame 
 
 - Running inside the browser WebAssembly sandbox uses Godot 4.8 single-threaded Web export (`variant/thread_support=false`) for maximum compatibility across Nimi Desktop and Hosted Web without SharedArrayBuffer requirements.
 - Export `.pxo` files to back up or transfer projects to upstream desktop Pixelorama.
-- Adapted from the MIT-licensed [Pixelorama](https://github.com/Orama-Interactive/Pixelorama) project by Orama Interactive and contributors. Report Nimi adaptation issues at [nimiplatform/Pixelorama](https://github.com/nimiplatform/Pixelorama/issues).
+- Adapted from the MIT-licensed [Pixelorama](https://github.com/Orama-Interactive/Pixelorama) project by Orama Interactive and contributors. Report Nimi adaptation issues on the [Nimi issue tracker](https://github.com/nimiplatform/nimi/issues).

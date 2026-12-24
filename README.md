@@ -1,3 +1,9 @@
+> **Independent Nimi adaptation** of [Orama-Interactive/Pixelorama](https://github.com/Orama-Interactive/Pixelorama)
+>
+> Nimi maintains this unofficial fork. No upstream endorsement is implied. [Report issues with this version to Nimi](https://github.com/nimiplatform/nimi/issues).
+>
+> Upstream maintainers are welcome to take over the integration. We honor requests to remove it even when the license allows continued use. [Adaptation policy](https://github.com/nimiplatform/nimi/blob/main/OPEN_SOURCE_ADAPTATIONS.md) · [ecosystem@nimi.ai](mailto:ecosystem@nimi.ai)
+
 <p align="center">
     <h1 align = "center">Pixelorama - pixelate your dreams!</h1>
 </p>
